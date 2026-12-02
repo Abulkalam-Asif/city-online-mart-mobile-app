@@ -9,7 +9,6 @@ import {
   limit,
   startAfter,
   runTransaction,
-  addDoc,
   Timestamp,
   FirebaseFirestoreTypes,
 } from "@react-native-firebase/firestore";
@@ -36,7 +35,6 @@ export class OrderService {
   private static readonly ORDERS_COLLECTION = "ORDERS";
   private static readonly PRODUCTS_COLLECTION = "PRODUCTS";
   private static readonly SETTINGS_COLLECTION = "SETTINGS";
-  private static readonly NOTIFICATIONS_COLLECTION = "NOTIFICATIONS";
   private static readonly CUSTOMERS_COLLECTION = "USERS";
 
   private _discountService!: DiscountService;
@@ -138,31 +136,6 @@ export class OrderService {
     } catch (error) {
       logger.error("uploading payment proof", error);
       throw new Error("Failed to upload payment proof image");
-    }
-  }
-
-  /**
-   * Triggers an admin notification for a new order.
-   * Non-blocking — errors are caught and logged without failing the order.
-   */
-  private async triggerNotification(
-    orderId: string,
-    type: string,
-    targetId: string,
-    role: "admin" | "user"
-  ) {
-    try {
-      const notificationsRef = collection(this.db, OrderService.NOTIFICATIONS_COLLECTION);
-      await addDoc(notificationsRef, {
-        orderId,
-        type,
-        targetId,
-        role,
-        isRead: false,
-        createdAt: Timestamp.now(),
-      });
-    } catch (error) {
-      logger.error("Error triggering notification", error);
     }
   }
 
@@ -504,8 +477,6 @@ export class OrderService {
         });
       });
 
-      // 8. Notify admin (non-blocking)
-      await this.triggerNotification(orderId, "new_order", "all_admins", "admin");
 
       return orderId;
     } catch (error) {
