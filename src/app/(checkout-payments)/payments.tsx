@@ -15,7 +15,7 @@ import OrderSuccessModal from "@/src/components/checkout-payment/payments/OrderS
 import WhatsAppPaymentSection from "@/src/components/checkout-payment/payments/WhatsAppPaymentSection";
 import BillingDetailsSection from "@/src/components/checkout-payment/checkout/BillingDetailsSection";
 import OrderItemsList, { DisplayItem } from "@/src/components/common/OrderItemsList";
-import { PaymentMethod } from "@/src/types/payment_method.types";
+import { PaymentMethod, isPayAtDoor } from "@/src/types/payment_method.types";
 import { Ionicons } from "@expo/vector-icons";
 import { getPaymentMethodDisplayName, getPaymentMethodImage } from "@/src/utils/paymentMethodUtils";
 
@@ -187,7 +187,7 @@ export default function PaymentsScreen() {
 
           {/* Billing Details */}
           <BillingDetailsSection
-            isOnlinePayment={!!selectedPaymentMethod && selectedPaymentMethod.type !== "cash_on_delivery"}
+            isOnlinePayment={!!selectedPaymentMethod && !isPayAtDoor(selectedPaymentMethod.type)}
             isExpress={isExpress}
           />
 

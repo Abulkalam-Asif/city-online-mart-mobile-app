@@ -5,8 +5,15 @@ import { theme } from "@/src/constants/theme";
 import { PaymentMethod, PaymentMethodType } from "@/src/types/payment_method.types";
 import { getPaymentMethodImage } from "@/src/utils/paymentMethodUtils";
 
+// One button on the screen. "children" are the choices inside it (JazzCash group: JazzCash and Easypaisa).
+export type PaymentOption = {
+  type: PaymentMethodType;
+  label: string;
+  children?: { type: PaymentMethodType; label: string }[];
+};
+
 type PaymentMethodOptionsProps = {
-  types: { type: PaymentMethodType; label: string }[];
+  options: PaymentOption[];
   selectedType: PaymentMethodType | "";
   onSelectType: (type: PaymentMethodType) => void;
   bankAccounts: PaymentMethod[];
@@ -21,28 +28,32 @@ const RadioDot = ({ selected }: { selected: boolean }) => (
 );
 
 // Every active payment method is shown as a button, so the customer picks with one tap.
-// Bank accounts open under "Bank Transfer" once it is chosen.
+// Bank accounts open under "Bank Transfer" once it is chosen, and JazzCash / Easypaisa under "JazzCash".
 const PaymentMethodOptions = ({
-  types,
+  options,
   selectedType,
   onSelectType,
   bankAccounts,
   selectedBankId,
   onSelectBank,
 }: PaymentMethodOptionsProps) => {
-  if (types.length === 0) {
+  if (options.length === 0) {
     return <Text style={styles.emptyText}>No active payment methods available.</Text>;
   }
 
   return (
     <View style={styles.list}>
-      {types.map((item) => {
-        const isSelected = item.type === selectedType;
+      {options.map((item) => {
+        const isSelected =
+          item.type === selectedType || !!item.children?.some((c) => c.type === selectedType);
         return (
           <View key={item.type}>
             <Pressable
               style={[styles.option, isSelected && styles.optionSelected]}
-              onPress={() => onSelectType(item.type)}
+              onPress={() => {
+                // Tapping the group again keeps the wallet the customer already chose
+                if (!isSelected) onSelectType(item.type);
+              }}
             >
               <Image source={getPaymentMethodImage(item.type)} style={styles.icon} />
               <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
@@ -50,6 +61,30 @@ const PaymentMethodOptions = ({
               </Text>
               <RadioDot selected={isSelected} />
             </Pressable>
+
+            {isSelected && item.children && (
+              <View style={styles.bankList}>
+                <Text style={styles.bankLabel}>Choose a wallet</Text>
+                {item.children.map((child) => {
+                  const isChildSelected = child.type === selectedType;
+                  return (
+                    <Pressable
+                      key={child.type}
+                      style={[styles.option, isChildSelected && styles.optionSelected]}
+                      onPress={() => onSelectType(child.type)}
+                    >
+                      <Image source={getPaymentMethodImage(child.type)} style={styles.icon} />
+                      <Text
+                        style={[styles.optionText, isChildSelected && styles.optionTextSelected]}
+                      >
+                        {child.label}
+                      </Text>
+                      <RadioDot selected={isChildSelected} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
 
             {isSelected && item.type === "bank_transfer" && (
               <View style={styles.bankList}>

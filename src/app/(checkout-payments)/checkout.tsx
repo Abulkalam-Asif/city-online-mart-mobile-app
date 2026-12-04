@@ -28,7 +28,7 @@ import { useCart, useClearCart } from "@/src/hooks/useCart";
 import { usePlaceOrder, useUpdateOrderDetails } from "@/src/hooks/useOrders";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useModal } from "@/src/contexts/ModalContext";
-import { PaymentMethod, PaymentMethodType } from "@/src/types/payment_method.types";
+import { PaymentMethod, PaymentMethodType, isPayAtDoor } from "@/src/types/payment_method.types";
 import Loading from "@/src/components/common/Loading";
 import { queryClient, queryKeys } from "@/src/lib/react-query";
 import OrderItemsList, { DisplayItem } from "@/src/components/common/OrderItemsList";
@@ -36,14 +36,17 @@ import { SlotUnavailableModal, SlotInfo } from "@/src/components/checkout-paymen
 import { deliverySlotService } from "@/src/services";
 import { OrderSettings } from "@/src/types";
 import { AnimatedPromoBanner } from "@/src/components/checkout-payment/checkout/AnimatedPromoBanner";
-import PaymentMethodOptions from "@/src/components/checkout-payment/checkout/PaymentMethodOptions";
+import PaymentMethodOptions, {
+  PaymentOption,
+} from "@/src/components/checkout-payment/checkout/PaymentMethodOptions";
 
-// The 4 fixed top-level types shown as buttons
+// All payment types the app knows. Which ones show is decided by the active methods in Firestore.
 const PAYMENT_METHOD_TYPES: { type: PaymentMethodType; label: string }[] = [
   { type: "cash_on_delivery", label: "Cash on Delivery" },
   { type: "jazzcash", label: "JazzCash" },
   { type: "easypaisa", label: "Easypaisa" },
   { type: "bank_transfer", label: "Bank Transfer" },
+  { type: "pos", label: "Pay by Card on Delivery (POS)" },
 ];
 
 export default function CheckoutScreen() {
@@ -176,6 +179,28 @@ export default function CheckoutScreen() {
     return PAYMENT_METHOD_TYPES.filter((item) => activeTypes.has(item.type));
   }, [paymentMethods]);
 
+  // What the customer sees, in this order: Cash on Delivery, JazzCash (Easypaisa is chosen inside it),
+  // Bank Transfer, POS last. With only one wallet active, it shows as a normal button.
+  const paymentOptions = useMemo<PaymentOption[]>(() => {
+    const find = (type: PaymentMethodType) =>
+      availablePaymentMethodTypes.find((item) => item.type === type);
+    const cod = find("cash_on_delivery");
+    const jazzcash = find("jazzcash");
+    const easypaisa = find("easypaisa");
+    const bank = find("bank_transfer");
+    const pos = find("pos");
+
+    const options: PaymentOption[] = [];
+    if (cod) options.push(cod);
+    if (jazzcash && easypaisa) {
+      options.push({ type: "jazzcash", label: "JazzCash", children: [jazzcash, easypaisa] });
+    } else if (jazzcash || easypaisa) {
+      options.push((jazzcash || easypaisa) as PaymentOption);
+    }
+    if (bank) options.push(bank);
+    if (pos) options.push(pos);
+    return options;
+  }, [availablePaymentMethodTypes]);
 
 
   // A remembered area that is no longer on the active list (switched off or deleted) must be picked again
@@ -216,16 +241,7 @@ export default function CheckoutScreen() {
       return paymentMethods.find((m: PaymentMethod) => m.id === selectedBankMethodId) || null;
     }
 
-    if (selectedMethodType === "cash_on_delivery") {
-      // Pick the first active COD method
-      return (
-        paymentMethods
-          .filter((m: PaymentMethod) => m.type === "cash_on_delivery" && m.isActive)
-          .sort((a: PaymentMethod, b: PaymentMethod) => a.displayOrder - b.displayOrder)[0] || null
-      );
-    }
-
-    // jazzcash or easypaisa: auto-pick first active by displayOrder
+    // jazzcash, easypaisa or pos: auto-pick first active by displayOrder
     return (
       paymentMethods
         .filter((m: PaymentMethod) => m.type === selectedMethodType && m.isActive)
@@ -233,7 +249,8 @@ export default function CheckoutScreen() {
     );
   }, [paymentMethods, selectedMethodType, selectedBankMethodId]);
 
-  const isCOD = selectedMethodType === "cash_on_delivery";
+  // Cash on Delivery and POS are both paid at the door: no payment proof screen
+  const isPayAtDoorSelected = isPayAtDoor(selectedMethodType);
   const isBankTransfer = selectedMethodType === "bank_transfer";
 
   // Is the overall selection complete?
@@ -246,10 +263,10 @@ export default function CheckoutScreen() {
   // Button text
   const buttonText = useMemo(() => {
     if (placeOrderMutation.isPending || updateOrderMutation.isPending) return "Processing...";
-    if (existingOrderId && isCOD) return "Place Order";
+    if (existingOrderId && isPayAtDoorSelected) return "Place Order";
     if (existingOrderId) return "Update & Continue";
-    return isCOD ? "Place Order" : "Finalize Order";
-  }, [isCOD, placeOrderMutation.isPending, updateOrderMutation.isPending, existingOrderId]);
+    return isPayAtDoorSelected ? "Place Order" : "Finalize Order";
+  }, [isPayAtDoorSelected, placeOrderMutation.isPending, updateOrderMutation.isPending, existingOrderId]);
 
   // The coupon is measured on the items after product and order discounts (same figure as the online discount)
   const couponMinimumError = useMemo(() => {
@@ -291,16 +308,16 @@ export default function CheckoutScreen() {
 
   // Handle successful COD order placement (new order)
   useEffect(() => {
-    if (placeOrderMutation.isSuccess && !cartCleared && isCOD) {
+    if (placeOrderMutation.isSuccess && !cartCleared && isPayAtDoorSelected) {
       clearCartMutation.mutate();
       setCartCleared(true);
       showModal("order-success", <OrderSuccessModal />);
     }
-  }, [placeOrderMutation.isSuccess, cartCleared, isCOD, clearCartMutation, showModal]);
+  }, [placeOrderMutation.isSuccess, cartCleared, isPayAtDoorSelected, clearCartMutation, showModal]);
 
   // Handle successful new online order — navigate to payments screen
   useEffect(() => {
-    if (placeOrderMutation.isSuccess && !isCOD && placeOrderMutation.data) {
+    if (placeOrderMutation.isSuccess && !isPayAtDoorSelected && placeOrderMutation.data) {
       const orderId = placeOrderMutation.data;
       setExistingOrderId(orderId);
       router.replace({
@@ -315,13 +332,13 @@ export default function CheckoutScreen() {
         },
       });
     }
-  }, [placeOrderMutation.isSuccess, isCOD, placeOrderMutation.data, currentSlot, selectedPaymentMethod?.id, address, orderArea]);
+  }, [placeOrderMutation.isSuccess, isPayAtDoorSelected, placeOrderMutation.data, currentSlot, selectedPaymentMethod?.id, address, orderArea]);
 
   // Handle successful order update
   useEffect(() => {
     if (!updateOrderMutation.isSuccess || !existingOrderId) return;
 
-    if (isCOD) {
+    if (isPayAtDoorSelected) {
       // COD update: clear cart and show success (order already in DB, no proof needed)
       if (!cartCleared) {
         clearCartMutation.mutate();
@@ -342,7 +359,7 @@ export default function CheckoutScreen() {
         },
       });
     }
-  }, [updateOrderMutation.isSuccess, currentSlot, existingOrderId, isCOD, cartCleared, clearCartMutation, showModal, selectedPaymentMethod?.id, address, orderArea]);
+  }, [updateOrderMutation.isSuccess, currentSlot, existingOrderId, isPayAtDoorSelected, cartCleared, clearCartMutation, showModal, selectedPaymentMethod?.id, address, orderArea]);
 
   // Intercept hardware back button when an order has been created
   useEffect(() => {
@@ -511,14 +528,14 @@ export default function CheckoutScreen() {
       setError("Please select a payment method.");
       return;
     }
-    if (isCOD) {
-      // COD always shows confirmation modal (both new and existing order)
+    if (isPayAtDoorSelected) {
+      // Cash on Delivery and POS always show the confirmation modal (both new and existing order)
       setShowConfirmModal(true);
     } else {
       // Online payment: create or update order directly
       executeOrder();
     }
-  }, [isAreaValid, areasFailed, areaNotListed, loadingAreas, isAddressValid, isPaymentSelected, isCOD, executeOrder]);
+  }, [isAreaValid, areasFailed, areaNotListed, loadingAreas, isAddressValid, isPaymentSelected, isPayAtDoorSelected, executeOrder]);
 
   if (loadingPaymentMethods || loadingCart) {
     return (
@@ -581,11 +598,11 @@ export default function CheckoutScreen() {
           <View style={styles.paymentSection}>
             <AnimatedPromoBanner
               onlineDiscountPercentage={onlineDiscountPercentage}
-              isSelectedOnline={!!selectedMethodType && selectedMethodType !== "cash_on_delivery"}
+              isSelectedOnline={!!selectedMethodType && !isPayAtDoorSelected}
             />
             <Text style={styles.inputLabel}>Payment Method</Text>
             <PaymentMethodOptions
-              types={availablePaymentMethodTypes}
+              options={paymentOptions}
               selectedType={selectedMethodType}
               onSelectType={handleSelectType}
               bankAccounts={bankAccounts}
@@ -602,7 +619,7 @@ export default function CheckoutScreen() {
             <CouponSection coupon={coupon} onChange={setCoupon} minimumError={couponMinimumError} />
           )}
           <BillingDetailsSection
-            isOnlinePayment={!!selectedMethodType && !isCOD}
+            isOnlinePayment={!!selectedMethodType && !isPayAtDoorSelected}
             isExpress={currentSlot?.id === "fast-delivery"}
             coupon={existingOrderId ? null : coupon}
           />
@@ -621,7 +638,9 @@ export default function CheckoutScreen() {
       <ConfirmationModal
         visible={showConfirmModal}
         title="Confirm Order"
-        message="Are you sure you want to place this order with Cash on Delivery?"
+        message={`Are you sure you want to place this order with ${
+          selectedMethodType === "pos" ? "Pay by Card on Delivery (POS)" : "Cash on Delivery"
+        }?`}
         confirmText="Place Order"
         cancelText="Cancel"
         onConfirm={() => {
