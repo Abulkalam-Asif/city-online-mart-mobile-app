@@ -425,8 +425,8 @@ export default function CartScreen() {
                 onPress={() => {
                   if (!isCartPending) handleProceed();
                 }}
-                disabled={isLoggedIn && !canProceedToCheckout}
-                dimmed={isLoggedIn && !selectedSlot}
+                // Stays pressable while faded: the press says what is missing (minimum order or delivery time)
+                dimmed={isLoggedIn && (!canProceedToCheckout || !selectedSlot)}
               />
             </ScreenFooter>
             </View>
@@ -438,7 +438,7 @@ export default function CartScreen() {
       {showMinOrderError && (
         <ErrorBanner
           title="Minimum Order Required"
-          message={`Please add Rs. ${formatPrice(minimumOrderAmount - finalSubtotal)} more worth of items to place your order.`}
+          message={`The minimum order is Rs. ${formatPrice(minimumOrderAmount)}. Add Rs. ${formatPrice(minimumOrderAmount - finalSubtotal)} more to place your order.`}
           onDismiss={() => setShowMinOrderError(false)}
         />
       )}

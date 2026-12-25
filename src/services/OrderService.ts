@@ -19,6 +19,7 @@ import {
 } from "@react-native-firebase/storage";
 import { Order, OrderItem, OrderLog, OrderStatus, PaymentStatus } from "../types/order.types";
 import { Product } from "../types/product.types";
+import { isPayAtDoor } from "../types/payment_method.types";
 import { pickOrderOffer, resolveDeliveryFee, type OrderOffer } from "../utils/orderOffers";
 import { buildAppliedCoupon, calculateCouponAmount, getCouponMinimumError } from "../utils/couponPricing";
 import type { AppliedCoupon } from "../types/coupon.types";
@@ -328,7 +329,7 @@ export class OrderService {
       let totalDiscount = pricing.discount;
 
       if (
-        orderData.paymentMethod.type !== "cash_on_delivery" &&
+        !isPayAtDoor(orderData.paymentMethod.type) &&
         orderSettings.onlinePaymentDiscountPercentage > 0
       ) {
         const discountAmount = Math.round((finalOrderAmount * orderSettings.onlinePaymentDiscountPercentage) / 100);
@@ -574,7 +575,7 @@ export class OrderService {
 
   /**
    * Cancels an order (Mobile-specific rules per Business Rule 6.1):
-   * - Only COD orders
+   * - Only COD or POS orders (paid at the door)
    * - Only pending status
    * - Only within the cancellation time limit
    */
@@ -604,8 +605,8 @@ export class OrderService {
         if (order.status !== "pending") {
           throw new Error("Only pending orders can be cancelled.");
         }
-        if (order.paymentMethod.type !== "cash_on_delivery") {
-          throw new Error("Only Cash on Delivery orders can be cancelled by the customer.");
+        if (!isPayAtDoor(order.paymentMethod.type)) {
+          throw new Error("Only Cash on Delivery or POS orders can be cancelled by the customer.");
         }
 
         const createdAt = (order.createdAt as FirebaseFirestoreTypes.Timestamp).toDate();
@@ -670,8 +671,8 @@ export class OrderService {
       }
 
       const orderData = orderDocForValidation.data() as Order;
-      if (orderData.paymentMethod.type === "cash_on_delivery") {
-        throw new Error("Payment proof is not required for COD orders.");
+      if (isPayAtDoor(orderData.paymentMethod.type)) {
+        throw new Error("Payment proof is not required for orders paid at the door.");
       }
       if (orderData.status === "cancelled") {
         throw new Error("Payment proof cannot be submitted for a cancelled order.");
@@ -693,8 +694,8 @@ export class OrderService {
 
         const order = orderDoc.data() as Order;
 
-        if (order.paymentMethod.type === "cash_on_delivery") {
-          throw new Error("Payment proof is not required for COD orders.");
+        if (isPayAtDoor(order.paymentMethod.type)) {
+          throw new Error("Payment proof is not required for orders paid at the door.");
         }
         if (order.status === "cancelled") {
           throw new Error("Payment proof cannot be submitted for a cancelled order.");
@@ -766,20 +767,20 @@ export class OrderService {
         if (updates.paymentMethod !== undefined) {
           updateFields.paymentMethod = updates.paymentMethod;
 
-          // Revert online payment discount if switching from online to COD
+          // Revert online payment discount if switching from online to COD or POS
           if (
-            updates.paymentMethod.type === "cash_on_delivery" &&
-            order.paymentMethod.type !== "cash_on_delivery" &&
+            isPayAtDoor(updates.paymentMethod.type) &&
+            !isPayAtDoor(order.paymentMethod.type) &&
             order.appliedOnlinePaymentDiscount
           ) {
             updateFields.appliedOnlinePaymentDiscount = null;
             updateFields.total = order.total + order.appliedOnlinePaymentDiscount.amount;
             updateFields.discount = order.discount - order.appliedOnlinePaymentDiscount.amount;
           }
-          // Apply online payment discount if switching from COD to online
+          // Apply online payment discount if switching from COD or POS to online
           else if (
-            updates.paymentMethod.type !== "cash_on_delivery" &&
-            order.paymentMethod.type === "cash_on_delivery" &&
+            !isPayAtDoor(updates.paymentMethod.type) &&
+            isPayAtDoor(order.paymentMethod.type) &&
             !order.appliedOnlinePaymentDiscount &&
             settings.onlinePaymentDiscountPercentage > 0
           ) {
