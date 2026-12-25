@@ -29,7 +29,7 @@ const LoginScreen = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorTitle, setErrorTitle] = useState<string>("Login Failed");
 
-  const { data: authSettings, isLoading: settingsLoading } = useAuthSettings();
+  const { data: authSettings, isLoading: settingsLoading, refetch: refetchAuthSettings } = useAuthSettings();
 
   // Default to secure state (OTP required) if settings are missing/loading
   const requireOTP = authSettings?.requireOTP ?? true;
@@ -75,6 +75,8 @@ const LoginScreen = () => {
         router.replace((redirect ?? "/home") as any);
       }
     } catch (error: any) {
+      // The OTP switch was turned on after the app read it: read it again, so the button becomes "Send OTP"
+      if (error?.code === "failed-precondition") refetchAuthSettings();
       setErrorTitle("Login Failed");
       setErrorMessage(
         getFriendlyErrorMessage(error, "Unable to sign in. Please try again.")
