@@ -81,7 +81,7 @@ const HiddenCaptureView = ({
 
             {/* Store Header */}
             <View style={styles.headerContainer}>
-              <Text style={styles.storeName}>City Online Mart</Text>
+              <Text style={styles.storeName}>ABC Mart</Text>
             </View>
 
             {/* Meta Info */}

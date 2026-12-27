@@ -18,7 +18,7 @@ import {
 /**
  * Developer preview: every home skeleton in the real home layout, no data needed.
  * Open it with:
- *   adb shell am start -a android.intent.action.VIEW -d "cityonlinemart://dev-skeletons" com.cityonlinemart.com
+ *   adb shell am start -a android.intent.action.VIEW -d "cityonlinemart://dev-skeletons" pk.abcmart.app
  * Release builds redirect to the home screen, so customers never see it.
  */
 const DevSkeletonsScreen = () => {

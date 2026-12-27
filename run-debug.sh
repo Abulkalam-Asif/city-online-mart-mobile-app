@@ -6,7 +6,7 @@
 set -eu
 
 APK="android/app/build/outputs/apk/debug/app-debug.apk"
-PACKAGE="com.cityonlinemart.com"
+PACKAGE="pk.abcmart.app"
 
 if [ ! -f "$APK" ]; then
   echo "Error: APK not found at $APK. Run ./debug-apk.sh first." >&2

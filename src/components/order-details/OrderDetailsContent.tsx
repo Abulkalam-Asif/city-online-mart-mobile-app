@@ -206,7 +206,7 @@ const OrderDetailsContent = ({ orderId }: OrderDetailsContentProps) => {
       setShowDownloadSuccess(false);
       setErrorMessage("");
       // Request permission to save to gallery (write-only permission)
-      const { status } = await MediaLibrary.requestPermissionsAsync(false);
+      const { status } = await MediaLibrary.requestPermissionsAsync(true);
 
       if (status !== "granted") {
         setShowDownloadSuccess(false);
@@ -221,13 +221,7 @@ const OrderDetailsContent = ({ orderId }: OrderDetailsContentProps) => {
         const uri = await viewShotRef.current.capture();
 
         // Save to gallery
-        const asset = await MediaLibrary.createAssetAsync(uri);
-
-        try {
-          await MediaLibrary.createAlbumAsync("Orders", asset, false);
-        } catch {
-          // Album might already exist, that's okay
-        }
+        await MediaLibrary.saveToLibraryAsync(uri);
 
         setShowDownloadSuccess(true);
       }

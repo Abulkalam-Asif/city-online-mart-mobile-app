@@ -111,7 +111,7 @@ const LoginScreen = () => {
         <LoginContentBg />
         <View style={styles.welcomeContainer}>
           <Text style={styles.welcomeTitleText}>
-            Welcome to City Online Mart
+            Welcome to ABC Mart
           </Text>
           <Text style={styles.welcomeSubtitle}>Login or Create Account</Text>
         </View>

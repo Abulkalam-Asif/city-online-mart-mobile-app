@@ -1,4 +1,4 @@
-import { Pressable, Share, StyleSheet, Text } from "react-native";
+import { Linking, Pressable, Share, StyleSheet, Text } from "react-native";
 import React, { useEffect } from "react";
 import Animated, {
   useSharedValue,
@@ -13,6 +13,9 @@ import { useAuthUser } from "@/src/hooks/useAuthUser";
 import { referralService } from "@/src/services";
 import { buildShareMessage } from "@/src/utils/referralShare";
 
+// Public page of the admin site (also given to Google Play)
+const PRIVACY_POLICY_URL = "https://city-online-mart-admin.vercel.app/privacy";
+
 type SidebarProps = {
   isOpen: boolean;
   closeSidebarHandler: () => void;
@@ -25,7 +28,7 @@ const Sidebar = ({ isOpen, closeSidebarHandler }: SidebarProps) => {
 
   const sidebarLinks = [
     { title: "About Us", onPress: () => router.push("/") },
-    { title: "Privacy Policy", onPress: () => router.push("/") },
+    { title: "Privacy Policy", onPress: () => Linking.openURL(PRIVACY_POLICY_URL) },
     {
       title: "Terms & Conditions",
       onPress: () => router.push("/"),
@@ -48,7 +51,7 @@ const Sidebar = ({ isOpen, closeSidebarHandler }: SidebarProps) => {
             // no network or server problem: share without a code
           }
         }
-        Share.share({ title: "City Online Mart", message: buildShareMessage(code) });
+        Share.share({ title: "ABC Mart", message: buildShareMessage(code) });
       },
     },
   ];
