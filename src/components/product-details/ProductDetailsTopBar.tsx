@@ -46,7 +46,7 @@ const ProductDetailsTopBar = ({ productId, productName, price }: Props) => {
           onPress={() => {
             // No app link yet (B-047): add it here once there is a store page to point to
             Share.share({
-              message: `Check out ${productName} for Rs. ${formatPrice(price)} on City Online Mart.`,
+              message: `Check out ${productName} for Rs. ${formatPrice(price)} on ABC Mart.`,
             });
           }}
         />

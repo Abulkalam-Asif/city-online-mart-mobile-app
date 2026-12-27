@@ -48,7 +48,7 @@ const ShareEarnScreen = () => {
 
   const share = () => {
     if (!code) return;
-    Share.share({ title: "City Online Mart", message: buildShareMessage(code) });
+    Share.share({ title: "ABC Mart", message: buildShareMessage(code) });
   };
 
   return (
@@ -59,7 +59,7 @@ const ShareEarnScreen = () => {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetchFriends()} />}>
         <Text style={styles.intro}>
-          Invite a friend who is new to City Online Mart. When their first order is delivered, you earn a discount coupon.
+          Invite a friend who is new to ABC Mart. When their first order is delivered, you earn a discount coupon.
         </Text>
 
         {isLoading ? (

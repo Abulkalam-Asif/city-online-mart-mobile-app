@@ -19,7 +19,7 @@ const GuestProfileView = () => {
           contentFit="contain"
         />
       </View>
-      <Text style={styles.title}>Welcome to City Online Mart</Text>
+      <Text style={styles.title}>Welcome to ABC Mart</Text>
       
       {selectedCity && (
         <Text style={styles.cityText}>
