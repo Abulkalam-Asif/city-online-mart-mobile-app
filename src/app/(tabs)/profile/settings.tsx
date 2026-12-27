@@ -6,7 +6,6 @@ import GeneralTopBar from "@/src/components/general/GeneralTopBar";
 import ErrorBanner from "@/src/components/common/ErrorBanner";
 import SettingsButton from "@/src/components/tabs/profile/settings/SettingsButton";
 import {
-  Feather,
   FontAwesome6,
   MaterialCommunityIcons,
 } from "@expo/vector-icons";
@@ -155,12 +154,6 @@ const SettingsScreen = () => {
             />
           }
           iconBgColor={theme.colors.primary_light}
-        />
-        <SettingsButton
-          text="Delete Account"
-          pressHandler={() => { }}
-          icon={<Feather name="user-x" size={16} />}
-          iconBgColor={theme.colors.error_light}
         />
       </View>
     </ScrollView>
