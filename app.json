@@ -14,7 +14,7 @@
     "android": {
       "package": "pk.abcmart.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#537D2B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -28,6 +28,9 @@
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.READ_MEDIA_IMAGES",
